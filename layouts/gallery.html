@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+
+{{ partial "gallery-head.html" . }}
+
+<body>
+<div id="layout">
+
+  {{ partial "sidemenu.html" . }}
+
+  <main id="main">
+    <noscript>
+      <p>JavaScript is required to view the photo gallery.</p>
+    </noscript>
+
+    <div id="gallery"></div>
+  </main>
+
+</div>
+
+<script src="{{ .Site.BaseURL }}js/ui.js"></script>
+<script src="{{ .Site.BaseURL }}js/menus.js"></script>
+
+{{ partial "goatcounter_analytics.html" . }}
+{{ partial "google_analytics.html" . }}
+{{ partial "piwik_analytics.html" . }}
+{{ partial "footer_mathjax" . }}
+
+</body>
+</html>
