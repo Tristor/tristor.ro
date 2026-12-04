@@ -12,6 +12,9 @@ canonifyurls = true
 	[markup.goldmark]
 		[markup.goldmark.renderer]
 			unsafe = true
+# Allow raw HTML rendering via CSP
+[security]
+  allowContent = ['! ^text/org$']
 
 [pagination]
 pagerSize = 10
