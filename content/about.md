@@ -6,8 +6,15 @@ topics = ["me"]
 
 +++
 
-{{< h-card photo="/img/belgrade_haircut.jpg" name="Tyler Duzan" honorific="Mr." given-name="Tyler" middle-name="T." family-name="Duzan" nickname="tristor" keyurl="/files/tyler.duzan.asc" >}}
+{{< h-card photo="/img/belgrade_haircut.jpg" name="Tyler Duzan" honorific="Mr." given-name="Tyler" middle-name="T." family-name="Duzan" nickname="tristor" keyurl="/files/keys/tristor-ed25519.asc" >}}
 
+The key referenced above is an Ed25519 keypair, I have three published keypairs:
+
+- [ML-DSA-87 + Ed448 (Hybrid Post-Quantum)](/files/keys/tristor-mldsa87-ed448.asc) originally issued in Dec 2026
+- [Ed25519 (Classical ECC)](/files/keys/tristor-ed25519.asc) originally issued in Feb 2021
+- [RSA-8192 (Legacy Web of Trust)](/files/keys/tristor-rsa8192.asc) originally issued in Feb 2014
+
+I have cross-signed my Ed25519 keypair with my RSA keypair that contains most signature verifications.  I have also cross-signed my ML-DSA and Ed25519 keypairs.  This should be trivially verifiable using GnuPG and Sequioa PGP (for PQC), and establishes a continuity for my web of trust.  My keysigning policy is published at [keypolicy.tristor.ro](https://keypolicy.tristor.ro)
 
 I am many things, but perhaps most of all I am a life-long learner.  I aspire to become a renaissance man, although I see the journey ahead as being long (and a whole lot of fun).  My interests are fairly broad, and I tend to pick up new hobbies and interests often, delve deeply into them, and then file them away to make room for the next.
 
