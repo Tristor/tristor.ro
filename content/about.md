@@ -11,8 +11,6 @@ topics = ["me"]
 
 I am many things, but perhaps most of all I am a life-long learner.  I aspire to become a renaissance man, although I see the journey ahead as being long (and a whole lot of fun).  My interests are fairly broad, and I tend to pick up new hobbies and interests often, delve deeply into them, and then file them away to make room for the next.
 
-Travel has been curtailed significantly by changes in my life and by the events of 2020, so I will be writing more about cooking as a way to express my love for food and the food culture of all the wonderful places I've been fortunate enough to visit, as well as my interests in cars and motorsports.  When I begin traveling again, I'll of course continue writing about my travel experiences.
-
 Topics I'm especially interested in and might even write about are:
 security and privacy, video games, graphics technology, headphones,
 stereo amplifiers, audio source components, home theater, and general
@@ -32,7 +30,7 @@ my political compass:
 
 ### Travel
 
-I have been accepted into the Darién cohort for [Remote Year](http://www.remoteyear.com/) leaving on June 1st, 2016.  In short, I'm planning to do a lot of international travel soon.  I've attempted a blog a few times before, but traveling this much has given me a great reason to write and share.  I would not say I'm any sort of expert on travel, but I'll share any of my experiences, tips and tricks, etc. along the way.
+I was part of the Darién cohort for [Remote Year](http://www.remoteyear.com/) leaving on June 1st, 2016, which was their second cohort ever.  After my Remote Year experience ended, I continued traveling, and now that I am married I have taken my family on several international trips.  I continue to travel regularly and will write about it when the mood strikes me to do so.  I've been to more than 75 countries as of 2026.
 
 
 ### Product Manager
@@ -49,27 +47,29 @@ free to click my resume link on the sidebar.
 
 ### Photographer
 
-My dad got me into photography when I was young.  He was a pretty good wildlife photographer and often entered his photos into contests at the county fair, winning several blue ribbons in the process.  He still has all of his old Minolta 35mm gear.  These days I too primarily focus on wildlife and nature photography, although I'm a rank amateur at best. It's a hobby I picked back up within the last couple of years during my extended stay in Colorado hiking in the mountains and drinking beer.  It turns out there's something almost meditative for me about photography. It also helps provide extra incentive to get out and hike which is great for my health.
+My dad got me into photography when I was young.  He was a pretty good wildlife photographer and often entered his photos into contests at the county fair, winning several blue ribbons in the process.  My dad finally retired from his working life at 70 and gifted me his old Minolta 35mm gear, so I have since started using it after some cleaning and repairs to occasionally do film photography, although I primarily shoot digital.  These days I too primarily focus on wildlife and nature photography. It turns out there's something almost meditative for me about photography. It also helps provide extra incentive to get out and hike which is great for my health.  I have a photo gallery sorted by most-recent in the sidebar and also post my photography with more information on Flickr.
 
-These days I take a lot of photos but am very bad about handling post-processing.  I don't do a whole lot during post-processing, but I do shoot in RAW exclusively which means I have to at least color correct, lens correct, and crop.  I have a pretty huge backlog I need to get through at all times, but am making an effort to be timely with photos while traveling to accompanying my writing here.
+My style of photography is one with minimal post-processing.  I use Lightroom as a digital asset manager and I use DxO Photo Lab to process my RAWs.  My main goal during processing is to do color grading, correct for lens aberrations, and to crop if needed.  I find these days I enjoy shooting manual focus lenses when I'm not doing wildlife, and I enjoy film simulations during post processing if I am not shooting film.
 
 Gear:
 
-- Nikon D7200
-- (want) Nikon D750
-- Sony DSC-RX100 Mk V
-- Nikon 300mm f/4D IF-ED AF-S
+- Nikon Z8
+- (want) Nikon Zf
+- Olympus Pen-F
+- Minolta XG-M
 - Nikon 300mm f/4E PF ED AF-S VR
-- (want) Nikon AF-S NIKKOR 500mm f/4E FL ED VR Lens
-- Nikon 105mm f/2.8G IF-ED AF-S VR
+- Nikon 400mm f/4.5 VR S
+- Nikon 135mm f/1.8 S "Plena" 
 - Nikon 50mm f/1.8D AF
-- Nikon 28mm f/2.8D AF
-- (want) Nikon AF Fisheye-NIKKOR 16mm f/2.8D Lens
-- rMBP 15" mid-2015 DG
-- Adobe CC Photoshop
+- Nikon 50mm f/1.2 S
+- Voigtlander Nokton 40mm f/1.2 Z
+- Thypoch Simera 28mm f/1.4 Z
+- Macbook Pro M5 Max 128GB
 - Adobe CC Lightroom
+- DxO Photo Lab
+- DxO Film Pack
+- Color Precision Studio for DxO Photo Lab
 - Photomatix Pro
-- Nik Collection
 
 ### Beer
 
@@ -78,6 +78,10 @@ I would say I'm probably obsessed a bit with beer.  I spent more than a year in 
 ### Cooking
 
 I've always loved food, but generally I was always eating out.  2020 changed that, forcing me to stay indoors for an extended period of time, which set me on a path to learn to cook.  I'm still learning, but have advanced my skills considerably over the course of 2020 and onward, including taking six months of online culinary school.  I've tried my hand at breadmaking, patisserie, roasting and braising of meats, grilling, frying, and have begun going further afield in my exploration of interesting flavor combinations.  I'm taking a lot of my inspiration from traditional French/American cooking, but also from the flavors of North Africa, the Middle East, and the Mediterranean.  As I'm cooking 6-10 times a week, now, I will likely be writing about this quite a lot in the coming days. 
+
+### Locksport
+
+My newest hobby is probably lockpicking, which I've been actively doing for a bit over a year now.  I have placed 5th during a competition at DEFCON 34 and have placed 4th at Lockfest 2026 US Nationals.  I consider myself an intermediate level picker, but I'm very skilled at raking, I just have a knack for it.  My focus right now beyond improving my picking skills is exploring different physical bypass techniques and growing my overall physical security skillset.  I'm associated to Alamo City Locksport and am happy to talk about locksport or help anyone out who is interested in the hobby.
 
 ### This Site
 
