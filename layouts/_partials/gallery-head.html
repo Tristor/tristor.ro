@@ -82,12 +82,21 @@
     {{ end }}
   {{ end }}
 
-<link rel="stylesheet" href="index.css">
+{{ $cssHash := readFile "static/gallery/index.css" | sha256 }}
+{{ $jsHash := readFile "static/gallery/index.js" | sha256 }}
+{{ $dataHash := readFile "static/gallery/data.json" | sha256 }}
+
+<link rel="stylesheet" href="index.css?v={{ $cssHash }}">
 
 <script src="mootools-core-1.4.js"></script>
 <script src="mootools-more-1.4.js"></script>
 <script src="mootools-idle.js"></script>
 <script src="mootools-mooswipe.js"></script>
-<script src="index.js"></script>
+
+<script>
+    window.galleryDataVersion = {{ $dataHash }};
+</script>
+
+<script src="index.js?v={{ $jsHash }}"></script>
 
 </head>
