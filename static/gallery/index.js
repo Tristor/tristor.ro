@@ -3,7 +3,7 @@
 // Distributed under GPLv2+ (see COPYING) WITHOUT ANY WARRANTY.
 "use strict";
 
-var datafile = 'data.json';
+var datafile = 'data.json?v=' + window.galleryDataVersion;
 var padding = 22;
 var duration = 500;
 var thrdelay = 1500;
