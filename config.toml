@@ -1,5 +1,5 @@
 baseurl = "https://tristor.ro/"
-languageCode = "en-us"
+locale = "en-us"
 theme = "blackburn"
 title = "Wandering in Wondering"
 description = "Tyler Duzan's personal website covering topics related to technology, DevOps, Product Management, cooking, cars, travel, photography, and other interests."
