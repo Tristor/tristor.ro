@@ -1,6 +1,5 @@
 +++
-date = "2026-12-05T14:46:00-06:00"
-draft = true
+date = "2026-12-13T21:02:40-06:00"
 tags = ["security", "privacy", "cryptography", "pqc", "linux", "devops", "tech", "ssh", "openpgp", "tls"]
 title = "Practical Post-Quantum Cryptography"
 topics = ["security", "tech", "devops"]
@@ -11,7 +10,7 @@ description = "Implementing hybrid post-quantum cryptography across personal inf
 
 As part of doing the work I cover in this blog post, I also fixed a few other odd issues here and there around my site.  I'm going to make an effort to continue improving this site and posting more often moving forward.
 
-I started writing this post on December 5th, but was unable to finish it as quickly as I hoped and ended up writing in several sessions.
+I started writing this post on December 5th, but was unable to finish it as quickly as I hoped and ended up writing in several sessions finally completing it on December 13th.
 
 ## What Has Led Up To This Over The Last Two Weeks
 
@@ -150,7 +149,8 @@ In my Nginx setup, I had previously set things up so that I have a subdirectory 
 
 The first step is going to be setting up those includes.  We'll need three: `quic.conf`, `tls.conf`, and optionally `security.conf`.  
 
-```quic.conf
+**quic.conf**
+```nginx
 # Enable HTTP/3
 http3 on;
 
@@ -164,7 +164,8 @@ http3_max_concurrent_streams 128;
 add_header Alt-Svc 'h3=":443"; ma=86400' always;
 ```
 
-```tls.conf
+**tls.conf**
+```nginx
 # TLS protocol policy
 ssl_protocols TLSv1.3;
 
@@ -182,7 +183,8 @@ ssl_session_tickets off;
 ssl_session_cache off;
 ```
 
-```security.conf
+**security.conf**
+```nginx
 # Security headers
 add_header X-Frame-Options "SAMEORIGIN" always;
 add_header X-XSS-Protection "0" always;
@@ -203,7 +205,8 @@ location ~ /\.(?!well-known(?:/|$)) {
 
 Once you've got these in place, you need to go configure each of your sites correctly.  I've been using split configurations with a `sites-available` directory and a symlink in a `sites-enabled` directory that gets included in my main `nginx.conf`.
 
-```example.conf
+**example.conf**
+```nginx
 server {
   # HTTP/1.1 and HTTP/2 over TCP
   listen 443 ssl default_server;
@@ -257,7 +260,7 @@ server {
 
 The primary element when setting up Nginx is restricting negotiation on the server side to only TLS 1.3 with Hybrid PQC key exchange and strong (256-bit) symmetric ciphersuites.
 
-```
+```nginx
 # TLS protocol policy
 ssl_protocols TLSv1.3;
 
@@ -270,13 +273,13 @@ ssl_conf_command Ciphersuites TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA25
 
 One additional change I made which you may have noted is that I added a specific log that tracks cryptographic negotiations.  This makes it easy to verify how this is working between our edge and origin later and can be the basis for flagging anything that looks suspect in the future.
 
-```
+```nginx
 access_log /var/log/nginx/example.com.crypto.log crypto;
 ```
 
 To do this, I had to create a new format named `crypto` for logging in my main `nginx.conf`, using the format declaration block below within the http {} context.
 
-```
+```nginx
 log_format crypto '$time_iso8601 $remote_addr '
                   'host=$host protocol=$server_protocol '
                   'tls=$ssl_protocol cipher=$ssl_cipher '
@@ -306,7 +309,7 @@ Before we go too far along, we want to inventory the certificates set up in Cert
 
 Once you know which certificates to migrate, you can do that by forcing a renewal with Certbot and specifying the appropriate key type and parameters as below:
 
-```
+```bash
 certbot renew \
     --cert-name example.com \
     --key-type ecdsa \
@@ -327,7 +330,7 @@ elliptic-curve = secp384r1
 
 Finally, you need to make sure automated renewals will succeed with a dry-run and then reload Nginx again.
 
-```
+```bash
 certbot renew --dry-run
 nginx -t && systemctl reload nginx
 ```
@@ -341,7 +344,7 @@ For this section we'll be running commands on our origin server targeting localh
 
 There are several tests we can perform, but let's start with the one that's most revealing.
 
-```
+```bash
 openssl s_client \
     -connect 127.0.0.1:443 \
     -servername www.example.com \
@@ -354,7 +357,7 @@ openssl s_client \
 
 With this test we're forcing TLS 1.3, we're forcing hybrid PQC key exchange, and we're going to see what certificate is returned by the server.  You'd expect to see something like the below:
 
-```
+```text
 CONNECTION ESTABLISHED
 Protocol version: TLSv1.3
 Ciphersuite: TLS_AES_256_GCM_SHA384
@@ -371,7 +374,7 @@ If you don't see TLSv1.3 negotiated, ecdsa_secp384r1_sha384 as the TLS handshake
 
 Next we'll test to ensure that the server cannot negotiate via a client trying to downgrade to classical key exchange, so the next command will explicitly try common non-PQC groups available in TLS 1.3 to see if any succeed.  We hope that this test results in a failure.
 
-```
+```bash
 openssl s_client \
     -connect 127.0.0.1:443 \
     -servername www.example.com \
@@ -384,7 +387,7 @@ openssl s_client \
 
 What you want to see here is a TLS handshake failure, generally with alert 40.
 
-```
+```text
 SSL routines:ssl3_read_bytes:ssl/tls alert handshake failure
 SSL alert number 40
 ```
@@ -393,7 +396,7 @@ If this succeeds, something is misconfigured and a client connecting to your ori
 
 Similarly, we'll now see if TLS 1.2 is still permitted, and we expect this to fail as well.
 
-```
+```bash
 openssl s_client \
     -connect 127.0.0.1:443 \
     -servername www.example.com \
@@ -403,7 +406,7 @@ openssl s_client \
 
 This should result in a straightforward protocol rejection, which is usually alert 70.
 
-```
+```text
 SSL routines:ssl3_read_bytes:tlsv1 alert protocol version
 SSL alert number 70
 ```
@@ -412,7 +415,7 @@ Just as above, if this succeeds something is wrong with your configuration.  Thi
 
 Next we'll download the certificate from the server and verify it directly by examining it, to ensure that the certificate itself contains a P-384 key.
 
-```
+```bash
 openssl s_client \
     -connect 127.0.0.1:443 \
     -servername www.example.com \
@@ -424,7 +427,7 @@ openssl x509 -noout -text
 
 This is going to be a lot of output, but what you're looking for is the section entitled "Subject Public Key Info", which should explicitly identify the algorithm used in the certificate, something like the output below:
 
-```
+```text
 Subject Public Key Info:
     Public Key Algorithm: id-ecPublicKey
         Public-Key: (384 bit)
@@ -468,7 +471,7 @@ Finally, under Speed -> Settings, scroll down to Protocol Optimization and make 
 
 From another computer, which in my case was a MacBook, you need to ensure you have a new enough OpenSSL installed and you can verify by hitting the public edge for your domain with the following:
 
-```
+```bash
 openssl s_client \
     -connect www.example.com:443 \
     -servername www.example.com \
@@ -481,7 +484,7 @@ openssl s_client \
 
 What you're specifically looking for is that TLS 1.3 and hybrid PQC key exchange were used, with the following in the output being relevant:
 
-```
+```text
 Protocol version: TLSv1.3
 Verification: OK
 Negotiated TLS1.3 group: X25519MLKEM768
@@ -495,7 +498,7 @@ If all that checks out, the next thing to do is make sure everything looks good 
 
 If everything works, and you had been tailing the server crypto logs from the previous section, you can go back and look to the logs to see how Cloudflare connects to your origin server.  You should see something like
 
-```
+```text
 protocol=HTTP/2.0 tls=TLSv1.3 cipher=TLS_AES_256_GCM_SHA384 kex=X25519MLKEM768 resumed=.
 ```
 
@@ -517,7 +520,7 @@ First step is to inventory the available algorithms supported by your SSH server
 
 The following commands provide the version and valid options for key exchange (kex), cipher suites, and message authenticity checking (mac):
 
-```
+```bash
 ssh -V
 ssh -Q kex
 ssh -Q cipher
@@ -526,7 +529,7 @@ ssh -Q mac
 
 The key settings we'll be changing in the server's `/etc/ssh/sshd_config` file are as below
 
-```
+```sshconfig
 # Require hybrid post-quantum key exchange
 KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512
 
@@ -552,14 +555,14 @@ First up we need to figure out what host keys already exist by running `ls -l /e
 
 Next let's figure out what key and sig algorithms are supported by your installed OpenSSH with
 
-```
+```bash
 ssh -Q key
 ssh -Q sig
 ```
 
 Now we need to generate a new host key, using `mldsa44-ed25519` which is a hybrid of ML-DSA-44 and Ed25519.
 
-```
+```bash
 ssh-keygen \
     -t mldsa44-ed25519 \
     -f /etc/ssh/ssh_host_mldsa44_ed25519_key \
@@ -572,7 +575,7 @@ Obtain the new host key fingerprint so you can validate it later when reconnecti
 
 Now update `/etc/ssh/sshd_config` again by commenting out any other `HostKey` declarations and adding
 
-```
+```sshconfig
 # Hybrid post-quantum host identity
 HostKey /etc/ssh/ssh_host_mldsa44_ed25519_key
 
@@ -585,7 +588,7 @@ Validate and reload with `sshd -t && systemctl reload ssh` and then validate the
 
 Now test in a new session from your client, making sure to verify the presented fingerprint matches the fingerprint you previously retrieved after generating the host key and update your known_hosts file if needed.
 
-```
+```bash
 ssh -vvv \
     -o ControlMaster=no \
     -o ControlPath=none \
@@ -595,7 +598,7 @@ ssh -vvv \
 
 You're looking for both kex and host key algorithm in the debug output, something like below
 
-```
+```text
 debug1: kex: algorithm: mlkem768x25519-sha256
 debug1: kex: host key algorithm: ssh-mldsa44-ed25519
 ```
@@ -608,7 +611,7 @@ For this section you'll need OpenSSH 10.6 or later.  We will begin on the comput
 
 Before we get started we need to verify what is supported by your OpenSSH installation by running:
 
-```
+```bash
 ssh -V
 ssh -Q key
 ssh -Q sig
@@ -618,7 +621,7 @@ You're essentially doing the same thing we did on the server, so you're looking 
 
 Next we'll generate a new user authentication keypair:
 
-```
+```bash
 ssh-keygen \
     -t mldsa44-ed25519 \
     -a 100 \
@@ -629,7 +632,7 @@ Set a good passphrase here. The `-a 100` parameter increases the number of bcryp
 
 Now that you have a key, we're going to ensure it's able to authenticate to each of the servers you've set up.  First you're going to get the key fingerprint by running `ssh-keygen -lf ~/.ssh/id_mldsa44_ed25519.pub` and then you'll use `ssh-copy-id` to insert it into the authorized_keys file on the server
 
-```
+```bash
 ssh-copy-id \
     -i ~/.ssh/id_mldsa44_ed25519.pub \
     user@server
@@ -639,7 +642,7 @@ You can also just append the public key to the authorized_keys file manually thr
 
 We do need to make one additional change on the server to permit hybrid PQC user authentication by setting the following in `/etc/ssh/sshd_config`
 
-```
+```sshconfig
 # Permit hybrid PQC and retain classical Ed25519 compatibility
 PubkeyAcceptedAlgorithms ssh-mldsa44-ed25519,ssh-ed25519
 ```
@@ -648,7 +651,7 @@ Afterwards verify the configuration and reload the server with `sshd -t && syste
 
 Now let's make sure you can successfully establish a new session with the new hybrid PQC keypair to the server with:
 
-```
+```bash
 ssh -vvv \
     -o ControlMaster=no \
     -o ControlPath=none \
@@ -661,7 +664,7 @@ ssh -vvv \
 
 You're looking in the debug output to specifically see that your new hybrid PQC keypair was offered by the client, accepted by the server, and used by the client to sign the authentication request, something like
 
-```
+```text
 debug1: Offering public key: ... MLDSA44-ED25519 SHA256:...
 debug1: Server accepts key: ... MLDSA44-ED25519 SHA256:...
 debug3: sign_and_send_pubkey: signing using ssh-mldsa44-ed25519 SHA256:...
@@ -679,7 +682,8 @@ Inspect and verify the effective server configuration with `sshd -T | grep -E '^
 Now we want to enforce similar restrictions persistently from the client side by modifying your `~/.ssh/config` file.  We'll use slightly more open overall rules and then enforce tighter restrictions to use only hybrid PQC when connecting to the servers we've set up.
 
 First, let's find out everything that's supported on your client with
-```
+
+```bash
 ssh -V
 ssh -Q kex
 ssh -Q key
@@ -690,7 +694,7 @@ ssh -Q mac
 
 Then edit your `~/.ssh/config` file with your preferred text editor.  We're going to make a more permissive global configuration and then apply a more restrictive configuration at the host level which you can apply for each server you've already set up.
 
-```
+```sshconfig
 # Servers enforcing hybrid post-quantum cryptography
 Host server1.example.com server2.example.com
     KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512
@@ -721,21 +725,22 @@ For the servers we've set up, we're going to enforce that only hybrid PQC is uti
 Next let's verify our effective configuration against one host server we've set up with hybrid PQC and one that we haven't, in order to verify expected compatibility.
 
 First 
-```
+
+```bash
 ssh -G server1.example.com | \
     grep -E '^(kexalgorithms|hostkeyalgorithms|pubkeyacceptedalgorithms|ciphers|macs|identityagent|identityfile|identitiesonly|warnweakcrypto) '
 ```
 
 Then
 
-```
+```bash
 ssh -G github.com | \
     grep -E '^(kexalgorithms|hostkeyalgorithms|pubkeyacceptedalgorithms|ciphers|macs|identityagent|identityfile|identitiesonly|warnweakcrypto) '
 ```
 
 Finally, let's validate connectivity using the new persistent configuration
 
-```
+```bash
 ssh -vvv \
     -o ControlMaster=no \
     -o ControlPath=none \
@@ -744,7 +749,7 @@ ssh -vvv \
 
 What you're looking for is that all of the proper algorithms are chosen now that we're no longer specifying them explicitly in the connect command.  Something like below
 
-```
+```text
 debug1: kex: algorithm: mlkem768x25519-sha256
 debug1: kex: host key algorithm: ssh-mldsa44-ed25519
 debug1: kex: server->client cipher: chacha20-poly1305@openssh.com MAC: <implicit> compression: none
@@ -762,7 +767,7 @@ For these tests we'll be explicitly bypassing the persistent client configuratio
 
 The first test is to verify that hybrid PQC works for all three functions: key exchange, host authentication, and user authentication.
 
-```
+```bash
 ssh -vvv \
     -F /dev/null \
     -o ControlMaster=no \
@@ -778,7 +783,7 @@ ssh -vvv \
 
 We would expect each function to be expressed in the debug output like below
 
-```
+```text
 debug1: kex: algorithm: mlkem768x25519-sha256
 debug1: kex: host key algorithm: ssh-mldsa44-ed25519
 debug1: kex: server->client cipher: chacha20-poly1305@openssh.com MAC: <implicit> compression: none
@@ -790,7 +795,7 @@ If this gets you to a successfully authenticated session, you know that hybrid P
 
 First we'll try to force classical key establishment by setting our accepted key exchange algorithms to a list of the common classical kex algorithms.
 
-```
+```bash
 ssh -vvv \
     -F /dev/null \
     -o ControlMaster=no \
@@ -802,13 +807,13 @@ ssh -vvv \
 
 You're expecting this to fail, specifically with an error about not being able to negotiate key exchange.  Something like below
 
-```
+```text
 Unable to negotiate with ... port 22: no matching key exchange method found. Their offer: mlkem768x25519-sha256,sntrup761x25519-sha512
 ```
 
 Next we're going to use classical host authentication explicitly, hoping that this also fails.  While we haven't yet cleaned up the old host keys, they should no longer be configured or offered by the server.
 
-```
+```bash
 ssh -vvv \
     -F /dev/null \
     -o ControlMaster=no \
@@ -820,13 +825,13 @@ ssh -vvv \
 
 This should fail with not finding a matching host key, something like
 
-```
+```text
 Unable to negotiate with ... port 22: no matching host key type found. Their offer: ssh-mldsa44-ed25519
 ```
 
 Finally, we're going to ensure that using your old Ed25519 SSH keypair doesn't work anymore on the server.  This test will only fail if you made the optional change to enforce hybrid PQC user authentication.  If you kept ed25519 supported, this will succeed.
 
-```
+```bash
 ssh -vvv \
     -F /dev/null \
     -o ControlMaster=no \
@@ -851,13 +856,13 @@ You can also check the server logs immediately after to look for rejections as a
 
 Finally on the server we do one additional validation step, and then we can clean up any remaining old host keys.
 
-```
+```bash
 sshd -T | grep -E '^(kexalgorithms|hostkeyalgorithms|hostkey|pubkeyacceptedalgorithms|ciphers|macs|authenticationmethods) '
 ```
 
 This should result in output like below
 
-```
+```text
 kexalgorithms mlkem768x25519-sha256,sntrup761x25519-sha512
 hostkeyalgorithms ssh-mldsa44-ed25519
 hostkey /etc/ssh/ssh_host_mldsa44_ed25519_key
@@ -868,7 +873,7 @@ macs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
 
 Then let's do the cleanup.  We'll start by seeing what host keys are listed other than the hybrid PQC one we created earlier.
 
-```
+```bash
 find /etc/ssh -maxdepth 1 -type f \
     -name 'ssh_host_*' \
     ! -name 'ssh_host_mldsa44_ed25519_key' \
@@ -878,7 +883,7 @@ find /etc/ssh -maxdepth 1 -type f \
 
 If that list looks okay, we'll go ahead and delete them
 
-```
+```bash
 find /etc/ssh -maxdepth 1 -type f \
     -name 'ssh_host_*' \
     ! -name 'ssh_host_mldsa44_ed25519_key' \
@@ -904,7 +909,7 @@ I also have an Arch Linux laptop I set up by running `sudo pacman -S sequoia-sq`
 
 Once you've got it installed, you can verify the version by running `sq version`.  On my MacBook I get the following output
 
-```
+```text
 sq 1.5.1
 using sequoia-openpgp 2.5.0
 with cryptographic backend OpenSSL 4.1.0
@@ -932,7 +937,7 @@ You can choose differently, but what I chose and what these instructions will se
 
 The following command will generate your new identity with a single userid (you can add others later), the algorithms we've chosen, and a revocation certificate for you to back up.  The new identity will be a personal identity (`--own-key`) with a five-year initial expiration period.  By making this key a personal identity, it establishes local authentication and trusted-introducer status within Sequoia's trust model which is similar to ultimate trust in the GnuPG trust model.
 
-```
+```bash
 umask 077
 sq key generate \
     --own-key \
@@ -965,7 +970,7 @@ Once generated, we should inspect the new identity to ensure it matches our expe
 
 Now before we can do much else here, we need to extract the public certificate from our private certificate.  This is one operation I really don't like in Sequoia-PGP because the command looks alarming and frankly I think it is bad UX.  Despite the alarming name, what this is doing is stripping secret key material from the supplied file and writing the remaining public certificate to the output you specify.
 
-```
+```bash
 sq key delete \
     --cert-file pqc-secret.pgp \
     --output pqc.cert
@@ -975,13 +980,13 @@ You can now inspect this to verify it doesn't contain any of the secret keys wit
 
 Now we need to import this into the Sequoia-PGP keystore, which is similar to how GnuPG has a keyring, however these are distinct, and doing operations on your Sequoia-PGP keystore has no impact on your existing GnuPG keyring.
 
-```
+```bash
 sq key import pqc-secret.pgp
 ```
 
 Finally, we can verify this succeeded by seeing the new identity in the key list.
 
-```
+```bash
 sq key list
 ```
 
@@ -1019,14 +1024,14 @@ Another limitation to call out here, which is why we'll be doing most of this in
 
 First up, we need to inventory our identities in GnuPG and Sequoia-PGP that we'll be working with
 
-```
+```bash
 gpg --list-secret-keys --with-fingerprint
 sq key list
 ```
 
 For convenience to avoid typing a lot of key fingerprints, we can define these as shell environment variables for reuse.
 
-```
+```bash
 export RSA_FPR="YOUR_RSA_FINGERPRINT"
 export ECC_FPR="YOUR_ED25519_FINGERPRINT"
 export PQC_FPR="YOUR_HYBRID_PQC_FINGERPRINT"
@@ -1034,7 +1039,7 @@ export PQC_FPR="YOUR_HYBRID_PQC_FINGERPRINT"
 
 Now we need to get the complete certificates from GnuPG exported so we can import them into Sequoia-PGP.  This section assumes your certificates are easily exportable rather than residing on a hardware token.
 
-```
+```bash
 umask 077
 
 gpg --armor \
@@ -1050,7 +1055,7 @@ gpg --armor \
 
 We also need the secret primary key for each of these certificates as well.
 
-```
+```bash
 gpg --output rsa-primary-secret.pgp \
     --export-secret-keys "${RSA_FPR}!"
 
@@ -1060,7 +1065,7 @@ gpg --output ecc-primary-secret.pgp \
 
 Before we import them, we should inspect them as files using Sequoia-PGP to make sure they can be parsed successfully.
 
-```
+```bash
 sq inspect rsa-primary-secret.pgp
 sq inspect ecc-primary-secret.pgp
 ```
@@ -1068,7 +1073,7 @@ sq inspect ecc-primary-secret.pgp
 If that works out, then we can now import the public and secret key portions of the older identities into the Sequoia-PGP keystore and certificate store.  One additional difference from the GnuPG keyring is that Sequoia-PGP maintains a separate store for public certificates from secret key material.
 
 
-```
+```bash
 sq cert import rsa-public.asc
 sq cert import ecc-public.asc
 
@@ -1078,7 +1083,7 @@ sq key import ecc-primary-secret.pgp
 
 Once imported, we should be able to see them when we list keys and certificates available in Sequoia-PGP
 
-```
+```bash
 sq key list
 sq cert list
 ```
@@ -1087,7 +1092,7 @@ Now we're ready to start cross-certifying, doing all of the operations within Se
 
 Start by certifying your new hybrid PQC identity with the existing ECC identity
 
-```
+```bash
 sq pki vouch add \
     --certifier "$ECC_FPR" \
     --cert "$PQC_FPR" \
@@ -1097,7 +1102,7 @@ sq pki vouch add \
 
 Then we'll certify in the opposite direction
 
-```
+```bash
 sq pki vouch add \
     --certifier "$PQC_FPR" \
     --cert "$ECC_FPR" \
@@ -1107,7 +1112,7 @@ sq pki vouch add \
 
 Then we'll do this again for the RSA identity cross-certifying our new hybrid PQC identity
 
-```
+```bash
 sq pki vouch add \
     --certifier "$RSA_FPR" \
     --cert "$PQC_FPR" \
@@ -1117,7 +1122,7 @@ sq pki vouch add \
 
 Certifying in the opposite direction
 
-```
+```bash
 sq pki vouch add \
     --certifier "$PQC_FPR" \
     --cert "$RSA_FPR" \
@@ -1131,7 +1136,7 @@ Personally, and as noted in my keysigning policy, I consider certifications pers
 
 Now that we've done this, we can validate the certificate paths between these identities.
 
-```
+```bash
 sq pki path "$ECC_FPR" "$PQC_FPR" \
     --userid-by-email user@example.com
 
@@ -1147,14 +1152,14 @@ sq pki path "$PQC_FPR" "$RSA_FPR" \
 
 This should show clear cross-certification paths, but you can also demonstrate an explicit path through the ECC identity if you had previously cross-certified it (like I had).  Note that Sequoia-PGP evaluates trust as well as signature validity when validating paths, so it may report insufficient trust depth even though the certification relationships are valid.
 
-```
+```bash
 sq pki path "$RSA_FPR" "$ECC_FPR" "$PQC_FPR" \
     --userid-by-email user@example.com
 ```
 
 You should also review the full certifications on each identity.
 
-```
+```bash
 sq inspect --certifications --cert "$RSA_FPR"
 sq inspect --certifications --cert "$ECC_FPR"
 sq inspect --certifications --cert "$PQC_FPR"
@@ -1162,7 +1167,7 @@ sq inspect --certifications --cert "$PQC_FPR"
 
 Now export the public certificates of the cross-signed identities
 
-```
+```bash
 sq cert export --cert "$RSA_FPR" > rsa-crosssigned.asc
 sq cert export --cert "$ECC_FPR" > ecc-crosssigned.asc
 sq cert export --cert "$PQC_FPR" > pqc-crosssigned.asc
@@ -1170,7 +1175,7 @@ sq cert export --cert "$PQC_FPR" > pqc-crosssigned.asc
 
 For those identities that I had previously, I also ran a keyring merge operation which ensures that all of the historical certifications are preserved from the original exports.
 
-```
+```bash
 sq keyring merge \
     rsa-public.asc \
     rsa-crosssigned.asc \
@@ -1184,7 +1189,7 @@ sq keyring merge \
 
 Now inspect the files of those you've exported to ensure they look correct.
 
-```
+```bash
 sq inspect --certifications rsa-final.asc
 sq inspect --certifications ecc-final.asc
 sq inspect --certifications pqc-crosssigned.asc
@@ -1192,7 +1197,7 @@ sq inspect --certifications pqc-crosssigned.asc
 
 Now is a good time to update your backups again.  You'll need to first export the now cross-certified hybrid PQC secret key.
 
-```
+```bash
 sq key export \
     --cert "$PQC_FPR" \
     --output pqc-backup.pgp
@@ -1217,7 +1222,7 @@ Now that we've created our new hybrid PQC identity and cross-certified it we nee
 
 We'll start by inventorying how Sequoia-PGP is configured by default and finding out where the configuration is stored on your system.
 
-```
+```bash
 sq config inspect paths
 sq config get
 ```
@@ -1226,7 +1231,7 @@ If there is no config file present, you can generate one from the built-in templ
 
 You want to set your config to something like the below
 
-```
+```toml
 [encrypt]
 for-self = ["YOUR_HYBRID_PQC_FINGERPRINT"]
 profile = "rfc9580"
@@ -1248,7 +1253,7 @@ These settings allow us to use `--signer-self`, `--for-self`, and `--certifier-s
 
 Then validate the effective configuration took by running the following
 
-```
+```bash
 sq config get encrypt
 sq config get sign
 sq config get key.generate
@@ -1264,7 +1269,7 @@ Now we just need to verify functionality, and we'll do that by creating a simple
 
 Now we'll do a detached signature with the test file.
 
-```
+```bash
 sq sign \
     --signer-self \
     --signature-file test.txt.sig \
@@ -1273,14 +1278,14 @@ sq sign \
 
 You should be prompted for the passphrase protecting your key to complete the signature.  Then you should inspect the signature to verify that it looks correct, specifically that it's signed with ML-DSA-87 + Ed448 and has an issuer fingerprint that matches our hybrid PQC signing subkey and not the certification primary key.
 
-```
+```bash
 sq inspect test.txt.sig
 sq packet dump test.txt.sig
 ```
 
 Next we'll verify what we just signed
 
-```
+```bash
 sq verify \
     --signature-file test.txt.sig \
     test.txt
@@ -1288,7 +1293,7 @@ sq verify \
 
 Then verify explicitly using the exported public certificate to demonstrate how someone else could verify our signature
 
-```
+```bash
 sq verify \
     --signer-file pqc-crosssigned.asc \
     --signature-file test.txt.sig \
@@ -1299,7 +1304,7 @@ Both of these commands should report one authenticated signature and terminate w
 
 Next we'll encrypt the test file
 
-```
+```bash
 sq encrypt \
     --for-self \
     --without-signature \
@@ -1309,14 +1314,14 @@ sq encrypt \
 
 Just as before we will inspect the encrypted output to verify that it looks correct, specifically that it was encrypted with ML-KEM-1024 + X448 and the recipient fingerprint matches our hybrid PQC encryption subkey. 
 
-```
+```bash
 sq inspect test.txt.pgp
 sq packet dump test.txt.pgp
 ```
 
 Now we decrypt the file, which should automatically use the appropriate key and prompt for the passphrase as needed.
 
-```
+```bash
 sq decrypt \
     --output test-decrypted.txt \
     test.txt.pgp
@@ -1339,7 +1344,7 @@ First download [my text policy](https://keypolicy.tristor.ro/policy.txt) and [th
 
 With all three files in the same directory you can run the following to verify the signature on the policy document
 
-```
+```bash
 sq verify \
     --signer-file tristor-mldsa87-ed448.asc \
     --signature-file policy.txt.pqc.sig \

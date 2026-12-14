@@ -1,0 +1,60 @@
+/* Markdown table formatting */
+.content table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5em 0;
+    font-size: 0.9em;
+}
+
+.content table th,
+.content table td {
+    padding: 0.6em 0.8em;
+    text-align: left;
+    vertical-align: top;
+    border: 1px solid #ddd;
+}
+
+.content table thead th {
+    background-color: #f0f0f0;
+    font-weight: 600;
+}
+
+.content table tbody tr:nth-child(even) {
+    background-color: #f9f9f9;
+}
+
+.content table tbody tr:hover {
+    background-color: #f0f0f0;
+}
+
+@media screen and (max-width: 768px) {
+    .content table {
+        display: block;
+        overflow-x: auto;
+    }
+}
+
+.content pre {
+    padding: 0.8em 1em;
+    border-radius: 4px;
+    overflow-x: auto;
+    font-size: 0.9em;
+    line-height: 1.5;
+}
+
+/* Inline code */
+.content :not(pre) > code {
+    background-color: #f0f0f0;
+    color: #444;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    padding: 0.1em 0.3em;
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+}
+
+/* Fallback for unhighlighted code blocks */
+.content pre:not(.chroma) {
+    background-color: #272822;
+    color: #f8f8f2;
+}

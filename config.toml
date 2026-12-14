@@ -41,7 +41,7 @@ pagerSize = 10
   highlightjs = "androidstudio"
   dateFormat = "02 Jan 2006, 15:04 MST"
   # Custom CSS
-  custom_css = ["css/resume.css"]
+  custom_css = ["css/resume.css", "css/custom.css"]
   # Must provide a fully qualified path
   pgpkey = "https://tristor.ro/files/tyler.duzan.asc"
 
