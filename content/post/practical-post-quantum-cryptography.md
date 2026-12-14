@@ -504,7 +504,38 @@ protocol=HTTP/2.0 tls=TLSv1.3 cipher=TLS_AES_256_GCM_SHA384 kex=X25519MLKEM768 r
 
 If you aren't seeing anything in your logs, make sure you're requesting an uncached version of the page you tried to ensure Cloudflare makes a request through to the origin server.
 
-That's pretty much it.  Your web server is now using hybrid PQC key exchange, supports HTTP/3 on the edge and origin, and has valid P-384 certificates from Let's Encrypt.  There's nothing more to do right now on the web server and we can move on to SSH.
+Your web server is now using hybrid PQC key exchange, supports HTTP/3 on the edge and origin, and has valid P-384 certificates from Let's Encrypt.  There's nothing more to do right now on the web server and we can move on to SSH.
+
+### Restoring TLS Session Resumption
+
+During some of our first steps we disabled TLS Session Resumption in order to ensure that we would have a fresh handshake during each validation step.  For performance reasons, though, it's a good idea to have this enabled to reduce handshake overhead, particularly between Cloudflare and our origin.
+
+To re-enable this we need to make another change to `tls.conf`
+
+Replace the section that contains
+
+```nginx
+# Disable session resumption for now
+ssl_session_tickets off;
+ssl_session_cache off;
+```
+
+With 
+
+```nginx
+# Enable session resumption with automatic ticket key rotation
+ssl_session_tickets on;
+ssl_session_cache shared:SSL:10m;
+ssl_session_timeout 10m;
+```
+
+Then validate your config and reload Nginx with `sudo nginx -t && sudo systemctl reload nginx`
+
+We've kept `ssl_early_data off;` to prevent 0-RTT replay attacks and we are making use of a shared cache because Nginx will automatically rotate session ticket encryption keys for us across our workers by doing so.
+
+When examining your crypto log via `sudo tail -f /var/log/nginx/example.com.crypto.log` you should now see `resumed=r` in the log entries if they made use of TLS session resumption, otherwise they'll show `resumed=.` to indicate a new session.
+
+When it comes to TLS, that's pretty much it.  
 
 ## Updating OpenSSH
 
